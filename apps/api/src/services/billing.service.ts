@@ -94,10 +94,10 @@ export async function subscribe(
       include: planInclude,
     });
     return { record: toPublicBillingRecord(row) };
-  } catch (e) {
+  } catch (error) {
     if (
-      e instanceof Prisma.PrismaClientKnownRequestError &&
-      e.code === "P2003"
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2003"
     ) {
       throw new AppError(
         404,
@@ -105,7 +105,7 @@ export async function subscribe(
         "User or plan not found.",
       );
     }
-    throw e;
+    throw error;
   }
 }
 

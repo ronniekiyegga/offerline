@@ -1,0 +1,226 @@
+{
+  "light": {
+    "today": {
+      "src": "/workspace/light-today.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "pipeline": {
+      "src": "/workspace/light-pipeline.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "closed": {
+      "src": "/workspace/light-closed.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "history": {
+      "src": "/workspace/light-history.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "settings": {
+      "src": "/workspace/light-settings.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "heading": {
+      "src": "/workspace/light-heading.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "list": {
+      "src": "/workspace/light-list.svg",
+      "width": 14.9825,
+      "height": 14.9825
+    },
+    "board": {
+      "src": "/workspace/light-board.svg",
+      "width": 14.9825,
+      "height": 14.9825
+    },
+    "theme": {
+      "src": "/workspace/light-theme.svg",
+      "width": 10.9319,
+      "height": 10.9315
+    },
+    "search": {
+      "src": "/workspace/light-search.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "command": {
+      "src": "/workspace/light-command.svg",
+      "width": 8.70362,
+      "height": 8.70362
+    },
+    "chevrons": {
+      "src": "/workspace/light-chevrons.svg",
+      "width": 14.3047,
+      "height": 14.3047
+    },
+    "add": {
+      "src": "/workspace/light-add.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "filter": {
+      "src": "/workspace/light-filter.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "group": {
+      "src": "/workspace/light-group.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "sort": {
+      "src": "/workspace/light-sort.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "plus": {
+      "src": "/workspace/light-plus.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "next": {
+      "src": "/workspace/light-next.svg",
+      "width": 14.0,
+      "height": 16.0
+    },
+    "calendar": {
+      "src": "/workspace/light-calendar.svg",
+      "width": 13.0,
+      "height": 16.0
+    },
+    "clock": {
+      "src": "/workspace/light-clock.svg",
+      "width": 13.0,
+      "height": 16.0
+    },
+    "overdue": {
+      "src": "/workspace/light-overdue.svg",
+      "width": 13.0,
+      "height": 16.0
+    },
+    "todayDue": {
+      "src": "/workspace/light-todayDue.svg",
+      "width": 13.0,
+      "height": 16.0
+    }
+  },
+  "dark": {
+    "today": {
+      "src": "/workspace/dark-today.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "pipeline": {
+      "src": "/workspace/dark-pipeline.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "closed": {
+      "src": "/workspace/dark-closed.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "history": {
+      "src": "/workspace/dark-history.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "settings": {
+      "src": "/workspace/dark-settings.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "heading": {
+      "src": "/workspace/dark-heading.svg",
+      "width": 14.9276,
+      "height": 14.9276
+    },
+    "list": {
+      "src": "/workspace/dark-list.svg",
+      "width": 14.9825,
+      "height": 14.9825
+    },
+    "board": {
+      "src": "/workspace/dark-board.svg",
+      "width": 14.9825,
+      "height": 14.9825
+    },
+    "theme": {
+      "src": "/workspace/dark-theme.svg",
+      "width": 12.8599,
+      "height": 12.8599
+    },
+    "search": {
+      "src": "/workspace/dark-search.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "command": {
+      "src": "/workspace/dark-command.svg",
+      "width": 8.70362,
+      "height": 8.70362
+    },
+    "chevrons": {
+      "src": "/workspace/dark-chevrons.svg",
+      "width": 14.3047,
+      "height": 14.3047
+    },
+    "add": {
+      "src": "/workspace/dark-add.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "filter": {
+      "src": "/workspace/dark-filter.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "group": {
+      "src": "/workspace/dark-group.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "sort": {
+      "src": "/workspace/dark-sort.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "plus": {
+      "src": "/workspace/dark-plus.svg",
+      "width": 16.0,
+      "height": 16.0
+    },
+    "next": {
+      "src": "/workspace/dark-next.svg",
+      "width": 14.0,
+      "height": 16.0
+    },
+    "calendar": {
+      "src": "/workspace/dark-calendar.svg",
+      "width": 13.0,
+      "height": 16.0
+    },
+    "clock": {
+      "src": "/workspace/dark-clock.svg",
+      "width": 13.0,
+      "height": 16.0
+    },
+    "overdue": {
+      "src": "/workspace/dark-overdue.svg",
+      "width": 13.0,
+      "height": 16.0
+    },
+    "todayDue": {
+      "src": "/workspace/dark-todayDue.svg",
+      "width": 13.0,
+      "height": 16.0
+    }
+  }
+}

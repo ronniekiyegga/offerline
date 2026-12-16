@@ -1,13 +1,17 @@
 import bcrypt from "bcryptjs";
-import { z } from "zod";
 import { prisma } from "../database/neondb.js";
 import { AppError, ConflictError } from "../lib/httpErrors.js";
 import { isPrismaUniqueViolation } from "../lib/prismaErrors.js";
-import { userCreateSchema, userSignInSchema } from "../models/users.model.js";
-
-export const userIdParamSchema = z.coerce.number().int().positive();
+import {
+  userCreateSchema,
+  userIdParamSchema,
+  userSignInSchema,
+} from "../models/users.model.js";
 
 const BCRYPT_COST = 12;
+
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$dyaNLJjinIxv80z6CfPIFu35mNQ/sfUJKM5rwClaiqYsso2pe5HPO";
 
 export type PublicUser = {
   id: number;
@@ -41,15 +45,9 @@ export async function signInUser(
   const row = await prisma.user.findUnique({
     where: { email: input.email },
   });
-  if (!row) {
-    throw new AppError(
-      401,
-      "UNAUTHORIZED",
-      "Invalid email or password.",
-    );
-  }
-  const passwordOk = await bcrypt.compare(input.password, row.password);
-  if (!passwordOk) {
+  const passwordHash = row?.password ?? DUMMY_PASSWORD_HASH;
+  const passwordOk = await bcrypt.compare(input.password, passwordHash);
+  if (!row || !passwordOk) {
     throw new AppError(
       401,
       "UNAUTHORIZED",
@@ -85,13 +83,13 @@ export async function createUser(
       },
     });
     return { user: toPublicUser(user) };
-  } catch (e: unknown) {
-    if (isPrismaUniqueViolation(e)) {
-      const target = e.meta?.target;
+  } catch (error: unknown) {
+    if (isPrismaUniqueViolation(error)) {
+      const target = error.meta?.target;
       const isEmail =
         target !== undefined &&
         (Array.isArray(target)
-          ? target.some((f) => String(f).toLowerCase().includes("email"))
+          ? target.some((field) => String(field).toLowerCase().includes("email"))
           : String(target).toLowerCase().includes("email"));
       throw new ConflictError(
         isEmail
@@ -99,6 +97,6 @@ export async function createUser(
           : "This record conflicts with an existing unique constraint.",
       );
     }
-    throw e;
+    throw error;
   }
 }

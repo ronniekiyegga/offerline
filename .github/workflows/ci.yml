@@ -9,6 +9,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        # The superuser only creates databases. Tests run as "offerline", an ordinary
+        # role like the Neon owner, so row-level security applies to them.
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://offerline:offerline@127.0.0.1:5432/offerline?sslmode=disable
       DIRECT_URL: postgresql://offerline:offerline@127.0.0.1:5432/offerline?sslmode=disable
@@ -27,6 +43,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Create test role and databases
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE offerline LOGIN PASSWORD 'offerline' NOSUPERUSER NOBYPASSRLS" \
+            -c "CREATE DATABASE offerline_test OWNER offerline" \
+            -c "CREATE DATABASE offerline_e2e OWNER offerline"
+
       - name: Prisma validate
         run: pnpm run prisma:validate
 
@@ -44,6 +69,26 @@ jobs:
 
       - name: Build web application
         run: pnpm run build:web
+
+      - name: API integration tests (PostgreSQL)
+        run: pnpm --filter @offerline/api run test:integration
+        env:
+          TEST_DATABASE_URL: postgresql://offerline:offerline@127.0.0.1:5432/offerline_test?sslmode=disable
+
+      - name: End-to-end tests (Playwright, Chrome)
+        run: pnpm --filter @offerline/web run test:e2e
+        env:
+          E2E_DATABASE_URL: postgresql://offerline:offerline@127.0.0.1:5432/offerline_e2e?sslmode=disable
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
 
       - name: Production dependency audit
         run: pnpm audit --prod

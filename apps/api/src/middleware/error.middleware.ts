@@ -1,4 +1,4 @@
-import type { ErrorRequestHandler } from "express";
+import type { ErrorRequestHandler, Response } from "express";
 import { ZodError } from "zod";
 import { AppError } from "../lib/httpErrors.js";
 import { logRequestError } from "../lib/logRequestError.js";
@@ -7,6 +7,14 @@ import {
   isPrismaUniqueViolation,
 } from "../lib/prismaErrors.js";
 
+function sendInternal(res: Response): void {
+  res.status(500).json({
+    error: {
+      code: "INTERNAL_ERROR",
+      message: "An unexpected error occurred",
+    },
+  });
+}
 
 export const errorMiddleware: ErrorRequestHandler = (
   err: unknown,
@@ -38,7 +46,7 @@ export const errorMiddleware: ErrorRequestHandler = (
           code: status === 413 ? "PAYLOAD_TOO_LARGE" : "INVALID_JSON",
           message:
             status === 413
-              ? "Request body exceeds the 100kb limit."
+              ? "Request body exceeds the allowed size limit."
               : "Request body contains invalid JSON.",
         },
       });
@@ -58,33 +66,27 @@ export const errorMiddleware: ErrorRequestHandler = (
   }
 
   if (isPrismaUniqueViolation(err)) {
+    logRequestError(err);
     res.status(409).json({
       error: {
         code: "CONFLICT",
         message: "A record with this unique value already exists.",
-        details: err.meta,
       },
     });
     return;
   }
 
   if (isPrismaTableDoesNotExist(err)) {
+    logRequestError(err);
     res.status(503).json({
       error: {
         code: "SCHEMA_NOT_APPLIED",
-        message:
-          "Database tables are missing. Apply migrations: `pnpm exec prisma migrate deploy` (uses DIRECT_URL; see README).",
-        details: err.meta,
+        message: "The service is temporarily unavailable. Please try again later.",
       },
     });
     return;
   }
 
   logRequestError(err);
-  res.status(500).json({
-    error: {
-      code: "INTERNAL_ERROR",
-      message: "An unexpected error occurred",
-    },
-  });
+  sendInternal(res);
 };

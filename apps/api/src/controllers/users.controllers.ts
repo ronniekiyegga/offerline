@@ -1,48 +1,23 @@
-import { type Request, type Response, type NextFunction } from "express";
-import { findUserById, userIdParamSchema } from "../services/user.service.js";
+import { findUserById } from "../services/user.service.js";
 import { AppError } from "../lib/httpErrors.js";
+import { withOwner } from "../lib/ownedHandler.js";
+import { userIdParamSchema } from "../models/users.model.js";
 
-export const getMe = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> => {
-  try {
-    const id = req.authUserId;
-    if (id === undefined) {
-      throw new AppError(
-        500,
-        "INTERNAL_ERROR",
-        "Authentication context was not set.",
-      );
-    }
-    const { user } = await findUserById(String(id));
-    res.status(200).json({ data: user });
-  } catch (e) {
-    next(e);
-  }
-};
+export const getMe = withOwner(async (_req, res, ownerId) => {
+  const { user } = await findUserById(String(ownerId));
+  res.status(200).json({ data: user });
+});
 
-export const getUser = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> => {
-  try {
-    const rawId = Array.isArray(req.params.id)
-      ? req.params.id[0]
-      : req.params.id;
-    const requestedId = userIdParamSchema.parse(rawId);
-    if (req.authUserId !== requestedId) {
-      throw new AppError(
-        403,
-        "FORBIDDEN",
-        "You can only access your own user profile.",
-      );
-    }
-    const { user } = await findUserById(rawId);
-    res.status(200).json({ data: user });
-  } catch (e) {
-    next(e);
+export const getUser = withOwner(async (req, res, ownerId) => {
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const requestedId = userIdParamSchema.parse(rawId);
+  if (ownerId !== requestedId) {
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      "You can only access your own user profile.",
+    );
   }
-};
+  const { user } = await findUserById(rawId);
+  res.status(200).json({ data: user });
+});
