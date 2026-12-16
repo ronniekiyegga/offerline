@@ -62,7 +62,7 @@ avoid coupling the rest of the application directly to the ORM.
 | Tests | Unit, PostgreSQL integration and Playwright end-to-end suites, run in CI |
 | Password reset and email verification | Not implemented |
 | Payment-provider integration and entitlements | Not implemented |
-| Row-level security | Not implemented |
+| Row-level security | Implemented on application, next-step and history tables |
 
 ---
 
@@ -164,6 +164,13 @@ Every route requires authentication and filters by the authenticated owner;
 another user's application returns `404`. Writes that touch more than one table
 run in one transaction. Application routes do not require a billing record.
 
+PostgreSQL enforces the same boundary. Each application query runs in a
+transaction that sets `app.user_id` to the signed-in candidate (see
+`apps/api/src/database/ownerScope.ts`), and row-level security policies only
+expose and accept that candidate's rows. A query that skips the helper sees no
+rows and cannot write any. History is append-only at the database level: it can
+be read and added to, and is removed only when its application is deleted.
+
 ### Billing baseline
 
 ```text
@@ -179,8 +186,8 @@ PUT    /api/v1/billing/:id/cancel
 Every billing route requires authentication. Reads and mutations are
 constrained by both record ID and authenticated owner where applicable, so a
 valid token alone is not sufficient to access another user's billing data.
-This ownership enforcement is implemented in the API service layer; the
-database schema does not currently use row-level security.
+Billing ownership is enforced in the API service layer; billing tables do not
+use row-level security yet.
 
 This is a subscription-management baseline, not a completed payment-provider
 integration.
@@ -245,8 +252,6 @@ Next steps, in order:
 ```text
 Password reset, email verification and account deletion
     ↓
-Database-enforced ownership boundaries
-    ↓
 Subscription entitlements
     ↓
 Verified, idempotent payment-provider events
@@ -287,6 +292,11 @@ Deliberately deferred until a real requirement justifies them:
 
 `neon.ts` declares the Neon branch policy. `neon deploy` applies it; it does not
 run Prisma migrations or deploy either application.
+
+The runtime database role must not be a superuser or have `BYPASSRLS`,
+otherwise PostgreSQL skips the row-level security policies. Neon's default
+owner role meets this. Maintenance sessions that need every row can set
+`app.bypass_rls = on`; API code never does, and a unit test checks that.
 
 Migrations run separately from normal application startup. The application
 runtime uses the Neon serverless adapter for Neon hosts and the PostgreSQL
@@ -399,6 +409,12 @@ must end in `_test` or `_e2e`:
 pnpm --filter @offerline/api test:integration
 pnpm --filter @offerline/web test:e2e
 ```
+
+Connect as an ordinary role that owns those databases, not a superuser. The
+row-level security tests fail on purpose under a superuser, because PostgreSQL
+would skip the policies they check. By default the suites use
+`offerline:offerline@127.0.0.1:5432`; override with `TEST_DATABASE_URL` and
+`E2E_DATABASE_URL`.
 
 ---
 

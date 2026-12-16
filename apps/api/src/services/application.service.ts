@@ -1,5 +1,5 @@
 import { Prisma } from "../../generated/prisma/client.js";
-import { prisma } from "../database/neondb.js";
+import { withOwner } from "../database/ownerScope.js";
 import { AppError } from "../lib/httpErrors.js";
 import {
   CLOSED_STAGES,
@@ -104,7 +104,7 @@ function touchApplication(tx: Tx, id: number, ownerUserId: number) {
 }
 
 async function loadDetail(
-  db: Tx | typeof prisma,
+  db: Tx,
   id: number,
   ownerUserId: number,
 ): Promise<PublicApplicationDetail> {
@@ -172,11 +172,13 @@ export async function listApplications(
   if (status === "active") where.stage = { in: [...ACTIVE_STAGES] };
   if (status === "closed") where.stage = { in: [...CLOSED_STAGES] };
 
-  const rows = await prisma.application.findMany({
-    where,
-    include: openTaskInclude,
-    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-  });
+  const rows = await withOwner(ownerUserId, (tx) =>
+    tx.application.findMany({
+      where,
+      include: openTaskInclude,
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    }),
+  );
   return { records: rows.map(toPublicApplication) };
 }
 
@@ -184,7 +186,8 @@ export async function getApplication(
   idRaw: string | string[] | undefined,
   ownerUserId: number,
 ): Promise<{ record: PublicApplicationDetail }> {
-  return { record: await loadDetail(prisma, parseId(idRaw), ownerUserId) };
+  const id = parseId(idRaw);
+  return { record: await withOwner(ownerUserId, (tx) => loadDetail(tx, id, ownerUserId)) };
 }
 
 export async function createApplication(
@@ -193,7 +196,7 @@ export async function createApplication(
 ): Promise<{ record: PublicApplicationDetail }> {
   const input = applicationCreateSchema.parse(body);
 
-  const record = await prisma.$transaction(async (tx) => {
+  const record = await withOwner(ownerUserId, async (tx) => {
     const app = await tx.application.create({
       data: {
         userId: ownerUserId,
@@ -247,7 +250,7 @@ export async function updateApplication(
   const id = parseId(idRaw);
   const patch = applicationUpdateSchema.parse(body);
 
-  const record = await prisma.$transaction(async (tx) => {
+  const record = await withOwner(ownerUserId, async (tx) => {
     await lockOwnedApplication(tx, id, ownerUserId);
     const existing = await tx.application.findFirst({ where: { id, userId: ownerUserId } });
     if (!existing) throw notFound();
@@ -287,7 +290,7 @@ export async function changeApplicationStage(
   const id = parseId(idRaw);
   const { stage, reason, expectedStage } = stageChangeSchema.parse(body);
 
-  const record = await prisma.$transaction(async (tx) => {
+  const record = await withOwner(ownerUserId, async (tx) => {
     const existing = await tx.application.findFirst({
       where: { id, userId: ownerUserId },
       select: { stage: true },
@@ -339,7 +342,7 @@ export async function setNextStep(
   const id = parseId(idRaw);
   const { title, dueDate } = nextStepSchema.parse(body);
 
-  const record = await prisma.$transaction(async (tx) => {
+  const record = await withOwner(ownerUserId, async (tx) => {
     await lockOwnedApplication(tx, id, ownerUserId);
     const open = await findOpenTask(tx, id, ownerUserId);
     const data = { title, dueDate: dueDate ? toDateOnly(dueDate) : null };
@@ -371,7 +374,7 @@ export async function completeNextStep(
 ): Promise<{ record: PublicApplicationDetail }> {
   const id = parseId(idRaw);
 
-  const record = await prisma.$transaction(async (tx) => {
+  const record = await withOwner(ownerUserId, async (tx) => {
     await lockOwnedApplication(tx, id, ownerUserId);
     const open = await findOpenTask(tx, id, ownerUserId);
     if (!open) {
@@ -401,7 +404,9 @@ export async function deleteApplication(
   ownerUserId: number,
 ): Promise<void> {
   const id = parseId(idRaw);
-  const result = await prisma.application.deleteMany({ where: { id, userId: ownerUserId } });
+  const result = await withOwner(ownerUserId, (tx) =>
+    tx.application.deleteMany({ where: { id, userId: ownerUserId } }),
+  );
   if (result.count === 0) throw notFound();
 }
 
@@ -410,12 +415,14 @@ export async function listActivity(
   rawQuery: unknown,
 ): Promise<{ records: PublicActivityWithApplication[] }> {
   const { limit } = activityListQuerySchema.parse(rawQuery ?? {});
-  const rows = await prisma.applicationActivity.findMany({
-    where: { userId: ownerUserId },
-    include: { application: { select: { id: true, company: true, role: true } } },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: limit,
-  });
+  const rows = await withOwner(ownerUserId, (tx) =>
+    tx.applicationActivity.findMany({
+      where: { userId: ownerUserId },
+      include: { application: { select: { id: true, company: true, role: true } } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: limit,
+    }),
+  );
   return {
     records: rows.map((row) => ({ ...toPublicActivity(row), application: row.application })),
   };

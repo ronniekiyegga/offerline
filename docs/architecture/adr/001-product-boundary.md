@@ -1,7 +1,8 @@
 # ADR 001: Define the Offerline Product Boundary
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 6 October 2026
+**Accepted:** 16 December 2026
 
 ## Context
 
@@ -82,4 +83,14 @@ This decision becomes implemented evidence when the repository contains:
 - tests proving candidate A cannot read or mutate candidate B's application;
 - validated lifecycle transitions with history records.
 
-Until those artifacts exist, this ADR remains **Proposed**.
+All four now exist:
+
+- `apps/api/prisma/migrations/20261111132145_application_workspace` adds the
+  schema, and `20261216120000_application_row_level_security` adds
+  database-enforced ownership;
+- `/api/v1/applications` routes require a Bearer token and filter by owner;
+- `apps/api/tests/integration/applications.int.test.ts` and
+  `row-level-security.int.test.ts` prove cross-candidate reads and writes fail,
+  at the API and in PostgreSQL;
+- stage changes are validated, need a reason to move back, and write a history
+  entry in the same transaction.

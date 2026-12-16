@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { prisma } from "../database/neondb.js";
+import { withOwner } from "../database/ownerScope.js";
 import { AppError } from "../lib/httpErrors.js";
 import { applicationIdentity, readApplicationsCsv, writeApplicationsCsv, type CsvRow } from "../lib/application-csv.js";
 import { fromDateOnly, toDateOnly } from "../models/application.models.js";
@@ -19,7 +19,7 @@ function preview(rows: CsvRow[], existing: { company: string; role: string; jobU
 export async function importApplicationsCsv(body: unknown, ownerId: number) {
   const { csv, commit } = importSchema.parse(body);
   const rows = readApplicationsCsv(csv);
-  return prisma.$transaction(async (tx) => {
+  return withOwner(ownerId, async (tx) => {
     if (commit) await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${ownerId} FOR UPDATE`;
     const existing = await tx.application.findMany({ where: { userId: ownerId }, select: { company: true, role: true, jobUrl: true } });
     const checked = preview(rows, existing);
@@ -58,8 +58,8 @@ export async function importApplicationsCsv(body: unknown, ownerId: number) {
 }
 
 export async function exportApplicationsCsv(ownerId: number) {
-  const records = await prisma.application.findMany({ where: { userId: ownerId }, orderBy: { id: "asc" },
-    include: { tasks: { where: { completedAt: null }, orderBy: { createdAt: "desc" }, take: 1 } } });
+  const records = await withOwner(ownerId, (tx) => tx.application.findMany({ where: { userId: ownerId }, orderBy: { id: "asc" },
+    include: { tasks: { where: { completedAt: null }, orderBy: { createdAt: "desc" }, take: 1 } } }));
   return { csv: writeApplicationsCsv(records.map((record) => ({ ...record,
     nextStep: record.tasks[0]?.title, nextStepDueDate: fromDateOnly(record.tasks[0]?.dueDate ?? null),
   }))) };

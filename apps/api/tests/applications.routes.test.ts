@@ -1,5 +1,5 @@
 import request from "supertest";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/database/neondb.js";
 import { issueAccessToken } from "../src/lib/jwtAccess.js";
@@ -32,7 +32,13 @@ function applicationRow(overrides: Record<string, unknown> = {}) {
 
 function runTransactionsInline() {
   vi.spyOn(prisma, "$transaction").mockImplementation(((fn: (tx: typeof prisma) => unknown) => fn(prisma)) as never);
+  vi.spyOn(prisma, "$queryRaw").mockResolvedValue([] as never);
 }
+
+// Every application query runs inside an owner-scoped transaction.
+beforeEach(() => {
+  runTransactionsInline();
+});
 
 afterEach(() => {
   vi.restoreAllMocks();

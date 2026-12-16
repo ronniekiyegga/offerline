@@ -1,7 +1,7 @@
 # Offerline Product Brief
 
-**Status:** Proposed
-**Last updated:** 6 October 2026
+**Status:** V1 delivered
+**Last updated:** 16 December 2026
 
 ## Problem
 
@@ -79,6 +79,9 @@ milestone.
 4. Add explicit lifecycle transitions and history.
 5. Add next actions and due dates.
 6. Introduce entitlements only after premium boundaries are defined.
+
+Steps 1 to 5 are implemented, along with CSV import and export. Step 6 waits
+for premium boundaries to be defined.
 
 The existing authentication and subscription API remains the reviewed backend
 baseline while these capabilities are introduced incrementally.
