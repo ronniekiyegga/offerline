@@ -66,7 +66,7 @@ const usageMetricsSchema = z
 const subscribeCreateBase = z
   .object({
     planId: z
-      .number({ required_error: "planId is required" })
+      .number({ error: "planId is required" })
       .int()
       .positive(),
     status: zSubscriptionStatus.default(SubscriptionStatusValues.ACTIVE),
@@ -116,7 +116,7 @@ export const subscribeUpdateSchema = z
       .optional(),
   })
   .strict()
-  .refine((v) => Object.keys(v).length > 0, {
+  .refine((value) => Object.keys(value).length > 0, {
     message: "Provide at least one field to update.",
   });
 

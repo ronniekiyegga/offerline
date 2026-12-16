@@ -28,6 +28,7 @@ describe("POST /api/v1/auth", () => {
 
     it("returns 401 when user is not found", async () => {
       vi.spyOn(prisma.user, "findUnique").mockResolvedValue(null);
+      const compare = vi.spyOn(bcrypt, "compare");
 
       const res = await request(createApp())
         .post("/api/v1/auth/sign-in")
@@ -35,6 +36,8 @@ describe("POST /api/v1/auth", () => {
 
       expect(res.status).toBe(401);
       expect(res.body.error?.code).toBe("UNAUTHORIZED");
+      expect(res.body.error?.message).toBe("Invalid email or password.");
+      expect(compare).toHaveBeenCalledTimes(1);
     });
 
     it("returns 401 when password does not match", async () => {
@@ -47,6 +50,7 @@ describe("POST /api/v1/auth", () => {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
+      const compare = vi.spyOn(bcrypt, "compare");
 
       const res = await request(createApp())
         .post("/api/v1/auth/sign-in")
@@ -54,6 +58,38 @@ describe("POST /api/v1/auth", () => {
 
       expect(res.status).toBe(401);
       expect(res.body.error?.code).toBe("UNAUTHORIZED");
+      expect(res.body.error?.message).toBe("Invalid email or password.");
+      expect(compare).toHaveBeenCalledTimes(1);
+    });
+
+    it("uses the same 401 body for unknown email and wrong password (no enumeration)", async () => {
+      const hash = bcrypt.hashSync("correct-password", 12);
+      const findUnique = vi.spyOn(prisma.user, "findUnique");
+
+      findUnique.mockResolvedValueOnce(null);
+      const missing = await request(createApp())
+        .post("/api/v1/auth/sign-in")
+        .send({ email: "ghost@example.com", password: "secret12" });
+
+      findUnique.mockResolvedValueOnce({
+        id: 1,
+        name: "Alice",
+        email: "alice@example.com",
+        password: hash,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      const wrong = await request(createApp())
+        .post("/api/v1/auth/sign-in")
+        .send({ email: "alice@example.com", password: "wrong-password" });
+
+      expect(missing.status).toBe(401);
+      expect(wrong.status).toBe(401);
+      expect(missing.body).toEqual(wrong.body);
+      expect(missing.body.error).toEqual({
+        code: "UNAUTHORIZED",
+        message: "Invalid email or password.",
+      });
     });
 
     it("returns 200 with token and public user when credentials are valid", async () => {
@@ -91,7 +127,16 @@ describe("POST /api/v1/auth", () => {
   });
 
   describe("sign-up", () => {
-    it("returns 201 with token and public user when create succeeds", async () => {
+    it("rejects a seven-character password", async () => {
+      const create = vi.spyOn(prisma.user, "create");
+      const res = await request(createApp())
+        .post("/api/v1/auth/sign-up")
+        .send({ name: "Bob Example", email: "bob@example.com", password: "seven12" });
+      expect(res.status).toBe(400);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it("accepts an eight-character password and returns a token and public user", async () => {
       const createdAt = new Date("2024-01-01T00:00:00.000Z");
       const updatedAt = new Date("2024-01-01T00:00:00.000Z");
 
@@ -109,7 +154,7 @@ describe("POST /api/v1/auth", () => {
         .send({
           name: "Bob Example",
           email: "bob@example.com",
-          password: "correct-horse-battery-staple",
+          password: "eight123",
         });
 
       expect(res.status).toBe(201);

@@ -1,6 +1,7 @@
 import jwt, { type JwtPayload, type SignOptions } from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { AppError } from "./httpErrors.js";
+import { resolveJwtExpiresIn } from "./jwtExpiry.js";
 
 const JWT_ISSUER = "offerline-api";
 const JWT_AUDIENCE = "offerline-web";
@@ -13,12 +14,6 @@ export function issueAccessToken(userId: number): string {
       "Authentication is not configured (missing JWT_SECRET).",
     );
   }
-  const expiry = env.JWT_EXPIRES_IN?.trim();
-  const expiresIn = expiry
-    ? /^\d+$/.test(expiry)
-      ? Number(expiry)
-      : expiry
-    : "7d";
 
   return jwt.sign(
     { sub: String(userId) },
@@ -26,7 +21,7 @@ export function issueAccessToken(userId: number): string {
     {
       algorithm: "HS256",
       audience: JWT_AUDIENCE,
-      expiresIn,
+      expiresIn: resolveJwtExpiresIn(env.JWT_EXPIRES_IN),
       issuer: JWT_ISSUER,
     } as SignOptions,
   );
@@ -55,14 +50,14 @@ export function verifyAccessToken(token: string): number {
       throw new AppError(401, "UNAUTHORIZED", "Invalid access token subject.");
     }
     return id;
-  } catch (e) {
-    if (e instanceof AppError) throw e;
+  } catch (error) {
+    if (error instanceof AppError) throw error;
     if (
-      e instanceof jwt.JsonWebTokenError ||
-      e instanceof jwt.TokenExpiredError
+      error instanceof jwt.JsonWebTokenError ||
+      error instanceof jwt.TokenExpiredError
     ) {
       throw new AppError(401, "UNAUTHORIZED", "Invalid or expired access token.");
     }
-    throw e;
+    throw error;
   }
 }

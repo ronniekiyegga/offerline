@@ -7,6 +7,7 @@ import {
   arcjetApiLimiter,
   arcjetAuthLimiter,
 } from "./middleware/arcjet.middleware.js";
+import applicationRouter from "./routes/application.routes.js";
 import authRouter from "./routes/auth.routes.js";
 import billingRouter from "./routes/billing.routes.js";
 import userRouter from "./routes/user.routes.js";
@@ -16,6 +17,7 @@ export function createApp() {
 
   app.disable("x-powered-by");
   app.use(helmet());
+  app.use("/api/v1/applications/import", express.json({ limit: "8mb" }));
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/health", (_req: Request, res: Response) => {
@@ -27,6 +29,7 @@ export function createApp() {
   });
 
   app.use("/api/v1/auth", arcjetAuthLimiter, authRouter);
+  app.use("/api/v1/applications", arcjetApiLimiter, applicationRouter);
   app.use("/api/v1/billing", arcjetApiLimiter, billingRouter);
   app.use("/api/v1/users", arcjetApiLimiter, userRouter);
 

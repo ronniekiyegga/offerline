@@ -78,3 +78,9 @@ yarn.lock
 
 /apps/api/generated/prisma
 /apps/web/.next
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
+.neon

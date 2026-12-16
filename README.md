@@ -1,19 +1,16 @@
 # Offerline
 
-Offerline is evolving into a full-stack candidate-workflow product. Today this
-repository contains the reviewed TypeScript and Express API baseline and a
-minimal Next.js landing page in a pnpm workspace. Candidate-workflow
-capabilities have not been added yet.
+Offerline is a private job-application tracker for individual candidates. It
+keeps each application's stage, notes, next step and history in one place. The
+repository is a pnpm workspace with a Next.js web app and a TypeScript Express
+API backed by Prisma and PostgreSQL.
 
 The focus is predictable behaviour at the application boundary: clear
 separation between HTTP handling, business logic, and persistence, with
 validation, authentication, authorization, and rate limiting applied before
 protected operations execute.
 
-The existing API provides authentication, user-scoped access, and
-subscription-management data backed by Prisma and Neon Postgres. New product
-capabilities will be added incrementally and documented only after they are
-implemented and verified.
+New capabilities are documented only after they are implemented and verified.
 
 ---
 
@@ -32,7 +29,8 @@ apps/
 ```text
 apps/api/src/      API implementation
 apps/api/prisma/   Prisma schema and migrations
-apps/api/tests/    API tests using a mocked Prisma client
+apps/api/tests/    Unit tests (mocked Prisma) and PostgreSQL integration tests
+apps/web/e2e/       Playwright browser tests
 apps/web/src/      Next.js frontend implementation
 docs/              Product documentation and architecture decisions
 ```
@@ -58,9 +56,11 @@ avoid coupling the rest of the application directly to the ORM.
 | JWT authentication and owner-scoped access | Implemented |
 | Billing CRUD, cancellation, and renewal rules | Implemented |
 | Prisma schema and migrations | Implemented for Neon Postgres |
-| Tests | 36 tests; Prisma is mocked, so these are not database integration tests |
-| Candidate workflow | Proposed, not implemented |
-| Web frontend | Landing page and API-liveness connectivity implemented |
+| Candidate workflow | Implemented: board, list, Today, Closed and History views |
+| CSV import and export | Implemented; see [CSV transfer](./docs/csv-transfer.md) |
+| Web frontend | Landing page, sign-up, sign-in and application workspace |
+| Tests | Unit, PostgreSQL integration and Playwright end-to-end suites, run in CI |
+| Password reset and email verification | Not implemented |
 | Payment-provider integration and entitlements | Not implemented |
 | Row-level security | Not implemented |
 
@@ -74,6 +74,13 @@ avoid coupling the rest of the application directly to the ORM.
   validation.
 - Bearer-token authentication for protected endpoints.
 - Self-only access to current-user and user-profile routes.
+- Owner-scoped job applications: create, edit, delete, and search, filter and
+  sort them in board and list views.
+- Pipeline stages (Saved, Applied, Screening, Interviewing, Offer) and closed
+  outcomes (Accepted, Rejected, Withdrawn). Moving back a stage requires a
+  reason; every stage change is recorded in the same transaction.
+- One open next action per application, with an optional due date and overdue
+  and due-today states.
 - Owner-scoped billing creation, reads, updates, cancellation, and deletion.
 - Calendar-aware subscription renewal dates and effective expiry status.
 - Arcjet token-bucket protection for authentication and API routes.
@@ -82,9 +89,10 @@ avoid coupling the rest of the application directly to the ORM.
   limits.
 - Health check endpoint.
 
-Billing records currently model plan assignments and usage metrics. They are
-not connected to an external payment provider, webhook flow, or entitlement
-system.
+Application tracking is available without a paid subscription or billing
+record. Billing records currently model plan assignments and usage metrics for
+a future subscription baseline; they are not connected to an external payment
+provider, webhook flow, or entitlement gate.
 
 ---
 
@@ -92,9 +100,9 @@ system.
 
 ```text
 Browser
-  ↓ same-origin /api/health
+  ↓ same-origin /api/* (session in an httpOnly cookie)
 Next.js route handler
-  ↓ server-side HTTP
+  ↓ server-side HTTP with a Bearer token
 Express API
   ↓
 Prisma → PostgreSQL / Neon
@@ -135,6 +143,26 @@ user's record through that endpoint. User creation is exposed through
 
 `GET /health` is a process-liveness endpoint. It does not query PostgreSQL and
 must not be presented as a database-readiness check.
+
+### Applications
+
+```text
+GET    /api/v1/applications            ?status=active|closed|all
+POST   /api/v1/applications
+GET    /api/v1/applications/activity   ?limit=1..100
+POST   /api/v1/applications/import     previews unless commit is true
+GET    /api/v1/applications/export
+GET    /api/v1/applications/:id        includes history
+PATCH  /api/v1/applications/:id
+DELETE /api/v1/applications/:id
+POST   /api/v1/applications/:id/stage
+PUT    /api/v1/applications/:id/next-step
+POST   /api/v1/applications/:id/next-step/complete
+```
+
+Every route requires authentication and filters by the authenticated owner;
+another user's application returns `404`. Writes that touch more than one table
+run in one transaction. Application routes do not require a billing record.
 
 ### Billing baseline
 
@@ -182,6 +210,12 @@ It is optional in development, skipped in tests, and required at production
 startup. Authentication fails closed if the configured limiter is unavailable;
 general API traffic fails open and logs the limiter error.
 
+Browser requests reach the API through the Next.js server, so the web app
+forwards the visitor's IP with a shared `WEB_PROXY_SECRET`. The API ignores a
+forwarded IP without that secret. The web host must overwrite
+`X-Forwarded-For` at its edge; otherwise visitors could choose their own
+rate-limit key.
+
 A Redis-backed limiter is deliberately deferred. It becomes appropriate only
 when deployed requirements demonstrate a need for self-managed distributed
 coordination, caching, or queue behaviour.
@@ -206,15 +240,12 @@ understood when investigating query behaviour or performance.
 
 ## Planned evolution
 
-The Offerline rebuild will focus on inspectable evidence rather than a large
-feature list:
+Next steps, in order:
 
 ```text
-Candidate-owned applications and tasks
+Password reset, email verification and account deletion
     ↓
-Explicit application lifecycle transitions and audit history
-    ↓
-Database-enforced ownership boundaries and negative tests
+Database-enforced ownership boundaries
     ↓
 Subscription entitlements
     ↓
@@ -251,12 +282,15 @@ Deliberately deferred until a real requirement justifies them:
 
 - Prisma 7 with Neon Postgres and the serverless driver.
 - `DATABASE_URL` configures the pooled runtime connection.
-- `DIRECT_URL` configures migrations and falls back to `DATABASE_URL` when
-  omitted.
+- `DATABASE_URL_UNPOOLED` configures migrations, with `DIRECT_URL` and then
+  `DATABASE_URL` as fallbacks.
+
+`neon.ts` declares the Neon branch policy. `neon deploy` applies it; it does not
+run Prisma migrations or deploy either application.
 
 Migrations run separately from normal application startup. The application
-runtime deliberately rejects localhost database URLs because it uses the Neon
-serverless adapter.
+runtime uses the Neon serverless adapter for Neon hosts and the PostgreSQL
+adapter for local development and isolated tests.
 
 ---
 
@@ -270,26 +304,29 @@ serverless adapter.
 
 The API variables are documented in
 [`apps/api/.env.example`](./apps/api/.env.example). The API loads environment
-files from `apps/api`, not the workspace root:
+files from `apps/api`, with root `.env.local` and `.env` filling missing values
+outside test mode:
 
 ```text
 DATABASE_URL=  # pooled Neon connection
-DIRECT_URL=    # direct Neon connection for migrations
+DATABASE_URL_UNPOOLED= # direct Neon connection for migrations
 JWT_SECRET=    # random value of at least 32 characters
 ARCJET_KEY=    # required in production, optional in development
+WEB_PROXY_SECRET= # 32+ characters, required in production, same value in the web app
 ```
 
 Do not commit real credentials.
 
-The frontend has a separate server-only variable documented in
+The frontend has separate server-only variables documented in
 [`apps/web/.env.example`](./apps/web/.env.example):
 
 ```text
 OFFERLINE_API_BASE_URL=http://127.0.0.1:5500
+WEB_PROXY_SECRET=  # required in production, same value as the API
 ```
 
-Do not prefix it with `NEXT_PUBLIC_`. Browser code calls the same-origin Next.js
-health route and never receives the upstream API URL.
+Do not prefix them with `NEXT_PUBLIC_`. Browser code calls same-origin Next.js
+routes and never receives the upstream API URL.
 
 ### Start the API
 
@@ -315,8 +352,8 @@ At build time, Prisma configuration requires `DATABASE_URL` or `DIRECT_URL`,
 but generation does not connect to the database. At runtime, host-provided
 variables are read first, `apps/api/.env` fills missing values, and
 `apps/api/.env.production.local` overrides earlier values when present.
-Production startup requires a pooled Neon `DATABASE_URL`, a `JWT_SECRET` of at
-least 32 characters, and `ARCJET_KEY`. The process verifies database
+Production startup requires a pooled Neon `DATABASE_URL`, a `JWT_SECRET` and
+`WEB_PROXY_SECRET` of at least 32 characters each, and `ARCJET_KEY`. The process verifies database
 connectivity before it begins listening.
 
 ### Start the frontend
@@ -328,12 +365,12 @@ cp apps/web/.env.example apps/web/.env.local
 pnpm run dev:web
 ```
 
-`pnpm dev` starts both workspace applications. The connectivity panel reports
-only whether the Express liveness response is reachable through the Next.js
-route; it does not test PostgreSQL.
+`pnpm dev` starts both workspace applications. The web app's `/api/health`
+route reports only whether the Express API is reachable; it does not test
+PostgreSQL.
 
 Migrations are intentionally separate from application startup. After checking
-that `DIRECT_URL` targets the intended database, an operator can run:
+that `DATABASE_URL_UNPOOLED` targets the intended database, an operator can run:
 
 ```bash
 pnpm --filter @offerline/api exec prisma migrate deploy
@@ -354,9 +391,14 @@ pnpm run build:web
 pnpm audit --prod
 ```
 
-The current test suite replaces Prisma operations with test doubles. Passing
-tests prove API behavior at the mocked persistence boundary; they do not prove
-connectivity, migration application, or query behavior against a real database.
+`pnpm test` replaces Prisma operations with test doubles. Two further suites
+apply the migrations and run against a disposable PostgreSQL database whose name
+must end in `_test` or `_e2e`:
+
+```bash
+pnpm --filter @offerline/api test:integration
+pnpm --filter @offerline/web test:e2e
+```
 
 ---
 

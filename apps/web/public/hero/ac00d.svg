@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="7.78334" height="4.19727" viewBox="0 0 7.78334 4.19727" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Bold">
+<path id="Property 1=Essentional, Icon=Triangle 2" d="M7.65686 0.611195C7.73785 0.530111 7.78334 0.420197 7.78334 0.305598C7.78334 0.190998 7.73785 0.0810845 7.65686 0H0.126471C0.0454876 0.0810845 0 0.190998 0 0.305598C0 0.420197 0.0454876 0.530111 0.126471 0.611195L3.58607 4.07079C3.66715 4.15178 3.77707 4.19727 3.89167 4.19727C4.00627 4.19727 4.11618 4.15178 4.19727 4.07079L7.65686 0.611195Z" fill="url(#paint0_linear_0_806)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_806" x1="3.89167" y1="0" x2="3.89167" y2="4.19727" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1C274C"/>
+<stop offset="1" stop-color="#1C274C" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

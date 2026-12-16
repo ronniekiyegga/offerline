@@ -1,43 +1,38 @@
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
+import { PrismaPg } from "@prisma/adapter-pg";
 import WebSocket from "ws";
 import { PrismaClient } from "../../generated/prisma/client.js";
 import { env } from "../config/env.js";
 
 if (!env.DATABASE_URL) {
   throw new Error(
-    "Missing DATABASE_URL — set it in .env or .env.<development|production>.local (Neon pooled connection string).",
+    "Missing DATABASE_URL — set it in .env or .env.<development|production>.local.",
   );
 }
 
-function assertNeonDatabaseHost(url: string): void {
-  if (process.env.VITEST === "true") return;
-
+export function usesNeonDriver(url: string): boolean {
   let hostname: string;
   try {
     hostname = new URL(url).hostname.toLowerCase();
   } catch {
-    throw new Error(
-      "DATABASE_URL is not a valid URL. Use the pooled string from the Neon dashboard (postgresql://…).",
-    );
+    throw new Error("DATABASE_URL is not a valid URL (expected postgresql://…).");
   }
-  if (!hostname || hostname === "localhost" || hostname === "127.0.0.1") {
-    throw new Error(
-      "DATABASE_URL must not use localhost as the database host when using @prisma/adapter-neon — the driver will try wss://localhost/v2 and fail with ECONNREFUSED. " +
-        "Paste Neon’s pooled connection string (hostname contains neon.tech or your project’s pooler host), not a local Postgres URL.",
-    );
-  }
+  return hostname.endsWith(".neon.tech");
 }
 
-assertNeonDatabaseHost(env.DATABASE_URL);
-
-neonConfig.webSocketConstructor = WebSocket;
-
-const adapter = new PrismaNeon({ connectionString: env.DATABASE_URL });
+function createAdapter(url: string) {
+  if (usesNeonDriver(url)) {
+    neonConfig.webSocketConstructor = WebSocket;
+    return new PrismaNeon({ connectionString: url });
+  }
+  return new PrismaPg({ connectionString: url });
+}
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });
+export const prisma =
+  globalForPrisma.prisma ?? new PrismaClient({ adapter: createAdapter(env.DATABASE_URL) });
 
 if (env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
@@ -46,7 +41,7 @@ if (env.NODE_ENV !== "production") {
 async function connectDatabase(): Promise<void> {
   try {
     await prisma.$connect();
-    await prisma.$queryRawUnsafe("SELECT 1");
+    await prisma.$queryRaw`SELECT 1`;
     console.log(`Connected to database in ${env.NODE_ENV} mode`);
   } catch (error) {
     console.error("Failed to connect to the database", error);

@@ -11,8 +11,8 @@ export const signIn = async (
     const { user } = await signInUser(req.body);
     const token = issueAccessToken(user.id);
     res.status(200).json({ data: { user, token } });
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -25,7 +25,7 @@ export const signUp = async (
     const { user } = await createUser(req.body);
     const token = issueAccessToken(user.id);
     res.status(201).json({ data: { user, token } });
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 };

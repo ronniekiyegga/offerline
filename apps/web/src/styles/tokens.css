@@ -1,0 +1,162 @@
+/* Names avoid the shadcn tokens in globals.css so the landing page is unaffected. */
+
+@theme inline {
+  --font-app: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+
+  --color-canvas: var(--ol-canvas);
+  --color-shell: var(--ol-shell);
+  --color-shell-edge: var(--ol-shell-edge);
+  --color-panel: var(--ol-panel);
+  --color-panel-edge: var(--ol-panel-edge);
+  --color-column: var(--ol-column);
+  --color-raised: var(--ol-raised);
+  --color-edge: var(--ol-edge);
+  --color-line: var(--ol-line);
+
+  --color-ink: var(--ol-ink);
+  --color-ink-nav: var(--ol-ink-nav);
+  --color-ink-muted: var(--ol-ink-muted);
+
+  --color-chip: var(--ol-chip);
+  --color-chip-ink: var(--ol-chip-ink);
+
+  --color-brand: #5b5bd6;
+  --color-brand-ink: #ffffff;
+  --color-overdue: var(--ol-overdue);
+  --color-due-today: var(--ol-due-today);
+  --color-needs-step: var(--ol-needs-step);
+  --color-needs-step-tint: var(--ol-needs-step-tint);
+
+  --color-stage-saved: var(--ol-stage-saved);
+  --color-stage-saved-tint: var(--ol-stage-saved-tint);
+  --color-stage-applied: var(--ol-stage-applied);
+  --color-stage-applied-tint: var(--ol-stage-applied-tint);
+  --color-stage-screening: var(--ol-stage-screening);
+  --color-stage-screening-tint: var(--ol-stage-screening-tint);
+  --color-stage-interviewing: var(--ol-stage-interviewing);
+  --color-stage-interviewing-tint: var(--ol-stage-interviewing-tint);
+  --color-stage-offer: var(--ol-stage-offer);
+  --color-stage-offer-tint: var(--ol-stage-offer-tint);
+
+  /* The modal stays dark in both themes. */
+  --color-modal: rgb(44 44 48 / 0.92);
+  --color-modal-edge: rgb(255 255 255 / 0.1);
+  --color-modal-field: rgb(255 255 255 / 0.06);
+  --color-modal-field-edge: rgb(255 255 255 / 0.12);
+  --color-modal-ink: #f4f4f5;
+  --color-modal-label: #d4d4da;
+  --color-modal-muted: #b4b4bc;
+  --color-modal-placeholder: #8e8e96;
+
+  --text-title: 16px;
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 400;
+
+  --text-heading: 14px;
+  --text-heading--line-height: 1.3;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 500;
+
+  --text-nav: 12px;
+  --text-nav--line-height: 20px;
+
+  --text-ui: 13px;
+  --text-ui--line-height: 1.45;
+
+  --text-meta: 12.5px;
+  --text-meta--line-height: 1.4;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 1.35;
+
+  --text-micro: 11.5px;
+  --text-micro--line-height: 1.3;
+  --text-micro--font-weight: 500;
+
+  --radius-tag: 5px;
+  --radius-chip: 7px;
+  --radius-control: 9px;
+  --radius-card: 12px;
+  --radius-panel: 14px;
+  --radius-shell: 18px;
+  --radius-modal: 22px;
+
+  --shadow-card: var(--ol-shadow-card);
+  --shadow-modal: 0 30px 80px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+:root {
+  --ol-nav-gradient: linear-gradient(160.68085125149383deg, rgba(62,123,250,.175) 20.338%, rgba(83,31,135,.35) 36.8%, rgba(102,0,204,0) 56.125%, rgba(62,123,250,.175) 76.524%);
+  --ol-canvas: #e9e9ec;
+  --ol-shell: #f5f5f6;
+  --ol-shell-edge: #e1e1e5;
+  --ol-panel: #ffffff;
+  --ol-panel-edge: #e4e4e8;
+  --ol-column: #f5f5f7;
+  --ol-raised: #ffffff;
+  --ol-edge: #e5e5e9;
+  --ol-line: #ececef;
+
+  --ol-ink: #18181b;
+  --ol-ink-nav: #3f3f46;
+  --ol-ink-muted: #5f5f67;
+
+  --ol-chip: rgb(0 0 0 / 0.045);
+  --ol-chip-ink: #3f3f46;
+
+  --ol-overdue: #b4234a;
+  --ol-due-today: #4346c9;
+  --ol-needs-step: #8a5200;
+  --ol-needs-step-tint: #fff0d6;
+
+  --ol-stage-saved: #52525b;
+  --ol-stage-saved-tint: #ededf0;
+  --ol-stage-applied: #1e5fd3;
+  --ol-stage-applied-tint: #e6eefd;
+  --ol-stage-screening: #6a3bd6;
+  --ol-stage-screening-tint: #efe9ff;
+  --ol-stage-interviewing: #955300;
+  --ol-stage-interviewing-tint: #ffefd3;
+  --ol-stage-offer: #157a3b;
+  --ol-stage-offer-tint: #e2f4e8;
+
+  --ol-shadow-card: 0 1px 2px rgb(16 24 40 / 0.05);
+}
+
+.dark {
+  --ol-canvas: #0b0b0d;
+  --ol-shell: #111113;
+  --ol-shell-edge: #1f1f23;
+  --ol-panel: #161618;
+  --ol-panel-edge: #222226;
+  --ol-column: #1c1c1f;
+  --ol-raised: #232326;
+  --ol-edge: #2d2d32;
+  --ol-line: #26262a;
+
+  --ol-ink: #ededef;
+  --ol-ink-nav: #c4c4ca;
+  --ol-ink-muted: #a0a0a8;
+
+  --ol-chip: rgb(255 255 255 / 0.06);
+  --ol-chip-ink: #c9c9cf;
+
+  --ol-overdue: #ff8a9b;
+  --ol-due-today: #a9aaff;
+  --ol-needs-step: #f6b95c;
+  --ol-needs-step-tint: rgb(245 158 11 / 0.15);
+
+  --ol-stage-saved: #c9c9d0;
+  --ol-stage-saved-tint: rgb(201 201 208 / 0.12);
+  --ol-stage-applied: #7ab0ff;
+  --ol-stage-applied-tint: rgb(59 130 246 / 0.18);
+  --ol-stage-screening: #bba5ff;
+  --ol-stage-screening-tint: rgb(139 92 246 / 0.2);
+  --ol-stage-interviewing: #f6b95c;
+  --ol-stage-interviewing-tint: rgb(245 158 11 / 0.17);
+  --ol-stage-offer: #5be08e;
+  --ol-stage-offer-tint: rgb(34 197 94 / 0.16);
+
+  --ol-shadow-card: none;
+}

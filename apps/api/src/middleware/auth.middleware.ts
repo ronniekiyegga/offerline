@@ -18,7 +18,7 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
     }
     req.authUserId = verifyAccessToken(raw);
     next();
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 };

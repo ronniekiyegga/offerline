@@ -1,0 +1,9 @@
+:global(.dark) .link:is(:hover, :focus-visible, [aria-current="page"]) {
+  background-color: transparent;
+  background-image: var(--ol-nav-gradient);
+  border-left-color: #7200ff;
+  color: white;
+}
+:global(.dark) .link:is(:hover, :focus-visible, [aria-current="page"]) > span {
+  color: white;
+}

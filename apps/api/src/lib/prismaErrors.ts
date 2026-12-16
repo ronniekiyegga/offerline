@@ -1,17 +1,19 @@
 import { Prisma } from "../../generated/prisma/client.js";
 
+export function isPrismaKnownRequestError(
+  error: unknown,
+): error is Prisma.PrismaClientKnownRequestError {
+  return error instanceof Prisma.PrismaClientKnownRequestError;
+}
+
 export function isPrismaUniqueViolation(
-  e: unknown,
-): e is Prisma.PrismaClientKnownRequestError {
-  return (
-    e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002"
-  );
+  error: unknown,
+): error is Prisma.PrismaClientKnownRequestError {
+  return isPrismaKnownRequestError(error) && error.code === "P2002";
 }
 
 export function isPrismaTableDoesNotExist(
-  e: unknown,
-): e is Prisma.PrismaClientKnownRequestError {
-  return (
-    e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2021"
-  );
+  error: unknown,
+): error is Prisma.PrismaClientKnownRequestError {
+  return isPrismaKnownRequestError(error) && error.code === "P2021";
 }

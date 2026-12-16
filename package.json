@@ -8,11 +8,15 @@
   },
   "pnpm": {
     "overrides": {
+      "cross-spawn": "7.1.1",
       "deepmerge-ts": "8.0.0",
-      "fast-uri": "3.1.8",
+      "effect": "3.22.1",
+      "fast-uri": "3.1.9",
       "mysql2": "3.23.1",
       "proxy-addr": "2.0.8",
-      "qs": "6.16.0",
+      "qs": "6.16.1",
+      "semver@6": "6.3.2",
+      "semver@7": "7.8.6",
       "source-map-js": "1.2.2"
     }
   },
@@ -31,6 +35,11 @@
     "test": "pnpm --filter @offerline/api run test && pnpm --filter @offerline/web run test",
     "test:watch:api": "pnpm --filter @offerline/api run test:watch",
     "test:watch:web": "pnpm --filter @offerline/web run test:watch",
-    "check": "pnpm run prisma:validate && pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build:api && pnpm run build:web"
+    "check": "pnpm run prisma:validate && pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build:api && pnpm run build:web",
+    "build": "pnpm run build:api && pnpm run build:web"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.0",
+    "@neon/env": "^2.1.3"
   }
 }

@@ -8,5 +8,5 @@
     "sourceMap": true
   },
   "include": ["src/**/*.ts", "generated/prisma/**/*.ts"],
-  "exclude": ["node_modules", "dist", "tests", "*.config.ts"]
+  "exclude": ["node_modules", "dist", "tests", "src/**/*.test.ts", "*.config.ts"]
 }

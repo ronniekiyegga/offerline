@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -34,7 +31,6 @@ enum SubscriptionCategory {
   OTHERS
 }
 
-/// Generic lifecycle for a user’s plan assignment.
 enum SubscriptionStatus {
   ACTIVE
   CANCELLED
@@ -42,40 +38,41 @@ enum SubscriptionStatus {
 }
 
 model User {
-  id            Int            @id @default(autoincrement())
-  name          String         @db.VarChar(50)
-  email         String         @unique @db.VarChar(255)
+  id                    Int                   @id @default(autoincrement())
+  name                  String                @db.VarChar(50)
+  email                 String                @unique @db.VarChar(255)
   /// Store a hash (e.g. bcrypt), not plain text.
-  password      String         @db.VarChar(255)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  subscriptions Subscription[]
+  password              String                @db.VarChar(255)
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  subscriptions         Subscription[]
+  applications          Application[]
+  applicationTasks      ApplicationTask[]
+  applicationActivities ApplicationActivity[]
 }
 
-/// Catalog of billable plans (reusable reference data).
 model Plan {
-  id         Int                 @id @default(autoincrement())
-  name       String              @db.VarChar(200)
-  price      Int
-  currency   Currency            @default(GBP)
-  frequency  BillingFrequency
+  id          Int                   @id @default(autoincrement())
+  name        String                @db.VarChar(200)
+  price       Int
+  currency    Currency              @default(GBP)
+  frequency   BillingFrequency
   /// Preserves the optional classification used by legacy subscription records.
-  category   SubscriptionCategory?
-  createdAt  DateTime            @default(now())
-  updatedAt  DateTime            @updatedAt
+  category    SubscriptionCategory?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
   assignments Subscription[]
 }
 
 /// User’s subscription to a plan (renamed in API as “billing” / subscribe flow).
 model Subscription {
-  id            Int                 @id @default(autoincrement())
-  planId        Int
-  plan          Plan                @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  /// Opaque key/value usage signals for demos (e.g. { "apiCalls": 1200, "seats": 3 }).
-  usageMetrics  Json                @default("{}")
-  status        SubscriptionStatus  @default(ACTIVE)
-  startDate     DateTime
-  renewalDate   DateTime
+  id           Int                @id @default(autoincrement())
+  planId       Int
+  plan         Plan               @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usageMetrics Json               @default("{}")
+  status       SubscriptionStatus @default(ACTIVE)
+  startDate    DateTime
+  renewalDate  DateTime
 
   userId Int
   user   User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
@@ -86,4 +83,86 @@ model Subscription {
   @@index([userId])
   @@index([userId, status])
   @@index([planId])
+}
+
+enum ApplicationStage {
+  SAVED
+  APPLIED
+  SCREENING
+  INTERVIEWING
+  OFFER
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum WorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+}
+
+enum ApplicationActivityType {
+  CREATED
+  STAGE_CHANGED
+  NEXT_STEP_SET
+  NEXT_STEP_COMPLETED
+  NOTES_UPDATED
+  DETAILS_UPDATED
+}
+
+model Application {
+  id             Int              @id @default(autoincrement())
+  userId         Int
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  company        String           @db.VarChar(120)
+  role           String           @db.VarChar(160)
+  jobUrl         String?          @db.VarChar(2048)
+  location       String?          @db.VarChar(120)
+  workMode       WorkMode?
+  stage          ApplicationStage @default(SAVED)
+  notes          String?          @db.Text
+  stageChangedAt DateTime         @default(now())
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  tasks      ApplicationTask[]
+  activities ApplicationActivity[]
+
+  @@index([userId, stage])
+  @@index([userId, updatedAt])
+}
+
+/// At most one open task (completedAt null) per application, enforced by the service, not the database.
+model ApplicationTask {
+  id            Int         @id @default(autoincrement())
+  applicationId Int
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId        Int
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  title         String      @db.VarChar(200)
+  dueDate       DateTime?   @db.Date
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([applicationId, completedAt])
+  @@index([userId, completedAt, dueDate])
+}
+
+model ApplicationActivity {
+  id            Int                     @id @default(autoincrement())
+  applicationId Int
+  application   Application             @relation(fields: [applicationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId        Int
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  type          ApplicationActivityType
+  fromStage     ApplicationStage?
+  toStage       ApplicationStage?
+  reason        String?                 @db.VarChar(500)
+  detail        String?                 @db.VarChar(300)
+  createdAt     DateTime                @default(now())
+
+  @@index([applicationId, createdAt])
+  @@index([userId, createdAt])
 }
